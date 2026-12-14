@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import type { AppEnv } from '../types';
 import { requireAdmin, clearCookie, createSessionToken, sessionCookie } from '../middleware/auth';
 import { ApiError, loginSchema, parseWith } from '../utils/validate';
@@ -6,6 +7,21 @@ import { verifyPassword } from '../utils/crypto';
 import { markOrderPaid } from '../services/delivery';
 
 export const admin = new Hono<AppEnv>();
+
+const createProductSchema = z.object({
+  id: z.string().min(1).max(64).optional(),
+  name: z.string().min(1).max(160),
+  slug: z.string().min(1).max(160),
+  category_id: z.string().min(1),
+  tagline: z.string().max(240).optional().default(''),
+  description: z.string().max(5000).optional().default(''),
+  price_cents: z.number().int().min(0),
+  currency: z.string().min(3).max(3).optional().default('USD'),
+  version: z.string().min(1).max(32).optional().default('1.0.0'),
+  status: z.enum(['draft', 'active', 'disabled']).optional().default('active'),
+  preview_r2_key: z.string().nullable().optional().default(null),
+  gallery_json: z.string().optional().default('[]'),
+});
 
 /** POST /api/admin/login */
 admin.post('/login', async (c) => {
@@ -36,6 +52,67 @@ admin.post('/logout', (c) => {
 });
 
 admin.get('/me', requireAdmin, (c) => c.json({ email: c.get('adminEmail') }));
+
+/** POST /api/admin/products — créer un nouveau produit */
+admin.post('/products', requireAdmin, async (c) => {
+  const input = parseWith(createProductSchema, await c.req.json());
+
+  const cat = await c.env.DB
+    .prepare('SELECT id FROM categories WHERE id = ?')
+    .bind(input.category_id)
+    .first();
+  if (!cat) {
+    throw new ApiError(400, 'INVALID_CATEGORY', 'Catégorie invalide');
+  }
+
+  const id = input.id || `prod_${crypto.randomUUID().slice(0, 8)}`;
+  const currency = (input.currency || 'USD').toUpperCase();
+  const galleryJson = input.gallery_json || '[]';
+
+  try {
+    await c.env.DB.prepare(`
+      INSERT INTO products (
+        id, slug, category_id, name, tagline, description,
+        price_cents, currency, version, preview_r2_key, gallery_json, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+      .bind(
+        id,
+        input.slug.trim(),
+        input.category_id.trim(),
+        input.name.trim(),
+        input.tagline,
+        input.description,
+        input.price_cents,
+        currency,
+        input.version.trim(),
+        input.preview_r2_key ?? null,
+        galleryJson,
+        input.status
+      )
+      .run();
+  } catch (err: any) {
+    const msg = String(err?.message || '');
+    if (msg.includes('UNIQUE constraint failed: products.slug')) {
+      throw new ApiError(409, 'SLUG_EXISTS', 'Ce slug existe déjà');
+    }
+    if (msg.includes('PRIMARY KEY')) {
+      throw new ApiError(409, 'ID_EXISTS', 'Cet identifiant produit existe déjà');
+    }
+    throw err;
+  }
+
+  return c.json(
+    {
+      ok: true,
+      id,
+      slug: input.slug.trim(),
+      currency,
+      status: input.status,
+    },
+    201
+  );
+});
 
 /** GET /api/admin/orders?status= */
 admin.get('/orders', requireAdmin, async (c) => {
