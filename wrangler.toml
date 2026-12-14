@@ -1,0 +1,50 @@
+name = "digital-store"
+compatibility_date = "2026-11-01"
+main = "api/src/index.ts"
+
+# ── Static assets (frontend React buildé) ──
+[assets]
+directory = "client/dist"
+not_found_handling = "single-page-application"   # SPA fallback → react-router gère les 404
+
+# ── D1 : base existante ──
+[[d1_databases]]
+binding = "DB"
+database_name = "digital-store-db"
+database_id = "28288f5e-0f39-4c3b-8089-a015a602d862"
+migrations_dir = "migrations"
+
+# ── R2 : bucket existant ──
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "digital-store-assets"
+
+# ── Vars NON secrets (config publique OK) ──
+[vars]
+APP_NAME = "Digital Store"
+CURRENCY_DEFAULT = "EUR"
+DOWNLOAD_TOKEN_TTL_HOURS = "168"        # 7 jours
+DOWNLOAD_MAX_PER_TOKEN = "10"
+ORDER_ID_SALT_PREFIX = "ds_order_"
+ADMIN_SESSION_TTL_HOURS = "12"
+PAYMENT_PROVIDER = "manual"             # 'manual' | 'stripe' | 'lemonsqueezy' | ...
+PUBLIC_BUCKET_BASE_URL = ""
+
+# ⚠️ Secrets via `wrangler secret put` : SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD,
+#    PAYMENT_WEBHOOK_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+
+# ── Environnement de production (optionnel) ──
+[env.production]
+name = "digital-store"
+[env.production.assets]
+directory = "client/dist"
+[env.production.d1_databases]
+binding = "DB"
+database_name = "digital-store-db"
+database_id = "28288f5e-0f39-4c3b-8089-a015a602d862"
+[env.production.r2_buckets]
+binding = "ASSETS_BUCKET"
+bucket_name = "digital-store-assets"
+[env.production.vars]
+APP_NAME = "Digital Store"
+PAYMENT_PROVIDER = "manual"

@@ -1,0 +1,5 @@
+# Copier en .dev.vars (gitignored) pour wrangler dev
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=ChangeMe!2026
+PAYMENT_WEBHOOK_SECRET=dev-webhook-secret-local
+SESSION_SECRET=dev-secret-local-32chars-minimum!!
