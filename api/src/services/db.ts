@@ -24,7 +24,7 @@ export async function listProducts(
     opts.sort === 'price_desc' ? 'p.price_cents DESC' :
     opts.sort === 'popular'    ? 'p.sales_count DESC' :
                                  'p.created_at DESC';
-  sql += ` ORDER BY ${orderBy} LIMIT 100`;
+  sql += ` ORDER BY ${orderBy}`;
 
   const { results } = await db.prepare(sql).bind(...params).all();
   return results ?? [];
