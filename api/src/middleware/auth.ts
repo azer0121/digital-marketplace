@@ -1,7 +1,7 @@
 import { createMiddleware } from 'hono/factory';
 import { hmacVerifyHex } from '../utils/crypto';
 import { b64url, fromB64url } from '../utils/slug';
-import type { AdminSession, Bindings } from '../types';
+import type { AdminSession, AppEnv, Bindings } from '../types';
 import { ApiError } from '../utils/validate';
 
 const COOKIE_NAME = 'ds_admin';
@@ -33,7 +33,7 @@ export function clearCookie(): string {
   return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
-export const requireAdmin = createMiddleware<{ Bindings: Bindings }>(async (c, next) => {
+export const requireAdmin = createMiddleware<AppEnv>(async (c, next) => {
   const raw = c.req.header('Cookie') || '';
   const match = raw.match(new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]+)`));
   if (!match) throw new ApiError(401, 'UNAUTHENTICATED', 'Session admin requise');

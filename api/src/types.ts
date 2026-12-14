@@ -17,6 +17,13 @@ export interface Bindings {
   STRIPE_WEBHOOK_SECRET?: string;
 }
 
+export interface AppEnv {
+  Bindings: Bindings;
+  Variables: {
+    adminEmail: string;
+  };
+}
+
 export interface AdminSession {
   email: string;
   exp: number; // epoch seconds

@@ -1,10 +1,8 @@
 import { Hono } from 'hono';
-import type { Bindings } from '../types';
+import type { AppEnv } from '../types';
 import { getProvider } from '../services/payments/provider';
 
-type Env = { Bindings: Bindings };
-
-export const payments = new Hono<Env>();
+export const payments = new Hono<AppEnv>();
 
 /** POST /api/payments/webhook — reçoit la confirmation du prestataire (brut, pas de JSON parse avant vérif signature) */
 payments.post('/webhook', async (c) => {

@@ -1,13 +1,11 @@
 import { Hono } from 'hono';
-import type { Bindings, ProductRow } from '../types';
+import type { AppEnv, ProductRow } from '../types';
 import { getActiveProductBySlug, listProducts } from '../services/db';
 import { requireAdmin } from '../middleware/auth';
 import { ApiError, parseWith, productInputSchema } from '../utils/validate';
 import { slugify, uuid } from '../utils/slug';
 
-type Env = { Bindings: Bindings };
-
-export const products = new Hono<Env>();
+export const products = new Hono<AppEnv>();
 
 products.get('/categories', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT id, name, sort FROM categories ORDER BY sort').all();
@@ -62,10 +60,10 @@ products.post('/admin', async (c) => {
 });
 
 products.put('/admin/:id', async (c) => {
-  const existing = await c.env.DB.prepare('SELECT * FROM products WHERE id = ?').bind(c.req.param('id')).first();
+  const existing = await c.env.DB.prepare('SELECT * FROM products WHERE id = ?').bind(c.req.param('id')).first<ProductRow>();
   if (!existing) throw new ApiError(404, 'PRODUCT_NOT_FOUND', 'Produit introuvable');
   const input = parseWith(productInputSchema, await c.req.json());
-  const merged: ProductRow = { ...(existing as unknown as ProductRow),
+  const merged: ProductRow = { ...existing,
     category_id: input.category_id, name: input.name, tagline: input.tagline,
     description: input.description, price_cents: input.price_cents, currency: input.currency,
     version: input.version, file_r2_key: input.file_r2_key ?? null,

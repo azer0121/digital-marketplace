@@ -33,7 +33,10 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-export function parseWith<T>(schema: z.ZodType<T>, data: unknown): T {
+export function parseWith<Schema extends z.ZodTypeAny>(
+  schema: Schema,
+  data: unknown,
+): z.output<Schema> {
   const res = schema.safeParse(data);
   if (!res.success) {
     throw new ApiError(400, 'VALIDATION_ERROR', res.error.issues

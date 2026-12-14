@@ -1,13 +1,11 @@
 import { Hono } from 'hono';
-import type { Bindings } from '../types';
+import type { AppEnv } from '../types';
 import { requireAdmin, clearCookie, createSessionToken, sessionCookie } from '../middleware/auth';
 import { ApiError, loginSchema, parseWith } from '../utils/validate';
 import { verifyPassword } from '../utils/crypto';
 import { markOrderPaid } from '../services/delivery';
 
-type Env = { Bindings: Bindings };
-
-export const admin = new Hono<Env>();
+export const admin = new Hono<AppEnv>();
 
 /** POST /api/admin/login */
 admin.post('/login', async (c) => {
@@ -37,7 +35,7 @@ admin.post('/logout', (c) => {
   return c.json({ ok: true });
 });
 
-admin.get('/me', requireAdmin, (c) => c.json({ email: c.get('adminEmail' as never) }));
+admin.get('/me', requireAdmin, (c) => c.json({ email: c.get('adminEmail') }));
 
 /** GET /api/admin/orders?status= */
 admin.get('/orders', requireAdmin, async (c) => {

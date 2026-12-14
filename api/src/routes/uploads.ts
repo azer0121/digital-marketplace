@@ -1,12 +1,10 @@
 import { Hono } from 'hono';
-import type { Bindings } from '../types';
+import type { AppEnv } from '../types';
 import { requireAdmin } from '../middleware/auth';
 import { ApiError } from '../utils/validate';
 import { keyForKind, putObject, getPublicObject, type UploadKind } from '../services/r2';
 
-type Env = { Bindings: Bindings };
-
-export const uploads = new Hono<Env>();
+export const uploads = new Hono<AppEnv>();
 uploads.use('/*', requireAdmin);
 
 /** POST /api/uploads  (multipart : fields "kind" + "file") */
@@ -24,7 +22,7 @@ uploads.post('/', async (c) => {
 });
 
 /** GET /api/files/:key — streaming public des visuels (jamais des fichiers digitaux) */
-export const files = new Hono<Env>();
+export const files = new Hono<AppEnv>();
 files.get('/:key', async (c) => {
   const res = await getPublicObject(c.env, decodeURIComponent(c.req.param('key')), c.req.header('Range'));
   if (!res) throw new ApiError(404, 'NOT_FOUND', 'Fichier introuvable');

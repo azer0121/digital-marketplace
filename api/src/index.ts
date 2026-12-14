@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { Bindings } from './types';
+import type { AppEnv } from './types';
 import { corsMiddleware } from './middleware/cors';
 import { errorHandler } from './middleware/error';
 import { products } from './routes/products';
@@ -9,7 +9,7 @@ import { payments } from './routes/payments';
 import { downloads } from './routes/downloads';
 import { admin } from './routes/admin';
 
-const api = new Hono<{ Bindings: Bindings }>();
+const api = new Hono<AppEnv>();
 
 api.use('*', corsMiddleware);
 api.onError(errorHandler);
@@ -23,7 +23,7 @@ api.route('/payments', payments);
 api.route('/downloads', downloads);
 api.route('/admin', admin);
 
-const app = new Hono<{ Bindings: Bindings }>();
+const app = new Hono<AppEnv>();
 app.route('/api', api);
 
 // Fallback : tout ce qui n'est pas /api → static assets React (SPA)

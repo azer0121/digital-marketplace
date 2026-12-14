@@ -1,13 +1,11 @@
 import { Hono } from 'hono';
-import type { Bindings } from '../types';
+import type { AppEnv } from '../types';
 import { ApiError, orderInputSchema, parseWith } from '../utils/validate';
 import { publicOrderId, uuid } from '../utils/slug';
 import { getProvider } from '../services/payments/provider';
 import { getOrderReceipt } from '../services/delivery';
 
-type Env = { Bindings: Bindings };
-
-export const orders = new Hono<Env>();
+export const orders = new Hono<AppEnv>();
 
 /** POST /api/orders — crée customer + commande + items, puis démarre le paiement */
 orders.post('/', async (c) => {
