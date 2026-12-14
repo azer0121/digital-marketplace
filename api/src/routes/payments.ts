@@ -1,3 +1,67 @@
+import { Hono } from 'hono';
+import type { AppEnv } from '../types';
+import { ApiError } from '../utils/validate';
+
+export const whopCheckout = new Hono<AppEnv>();
+
+/** POST /api/payments/whop/checkout — crée une session checkout Whop pour une commande */
+whopCheckout.post('/checkout', async (c) => {
+  const { orderId, variantId } = await c.req.json<{ orderId?: string; variantId?: string }>();
+  if (!orderId) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'orderId requis');
+  }
+
+  const env = c.env as {
+    WHOP_API_KEY?: string;
+    WHOP_DEFAULT_VARIANT_ID?: string;
+    APP_URL?: string;
+  };
+
+  if (!env.WHOP_API_KEY) {
+    throw new ApiError(500, 'CONFIG_ERROR', 'WHOP_API_KEY manquante');
+  }
+
+  const order = await c.env.DB.prepare(
+    'SELECT id, total_cents, currency, status FROM orders WHERE id = ?'
+  )
+    .bind(orderId)
+    .first<{ id: string; total_cents: number; currency: string; status: string }>();
+
+  if (!order) {
+    throw new ApiError(404, 'NOT_FOUND', 'Commande introuvable');
+  }
+
+  const resolvedVariantId = variantId || env.WHOP_DEFAULT_VARIANT_ID;
+  if (!resolvedVariantId) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'variantId Whop manquant');
+  }
+
+  const appUrl = env.APP_URL || 'https://digital-marketplace.omar260564.workers.dev';
+
+  const res = await fetch('https://api.whop.com/api/v1/checkout_configurations', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.WHOP_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      variant_id: resolvedVariantId,
+      redirect_url: `${appUrl}/checkout?orderId=${encodeURIComponent(order.id)}`,
+      metadata: {
+        order_id: order.id,
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new ApiError(502, 'WHOP_ERROR', `Erreur Whop checkout : ${errText}`);
+  }
+
+  const data = await res.json<{ id: string; purchase_url: string }>();
+  return c.json({ checkoutId: data.id, purchaseUrl: data.purchase_url }, 201);
+});
+
 /** POST /api/payments/whop/webhook — confirme le paiement et met à jour la commande dans D1 */
 whopCheckout.post('/webhook', async (c) => {
   const webhookSecret = (c.env as { WHOP_WEBHOOK_SECRET?: string }).WHOP_WEBHOOK_SECRET;
